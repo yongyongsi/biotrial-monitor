@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.korean import (
     country_ko, date_ko, datetime_ko, enrollment_ko, phase_help, phase_ko,
-    relative_ko, status_help, status_icon, status_ko,
+    iso_utc, relative_ko, status_help, status_icon, status_ko, today_ko,
 )
 from app.core.severity import SEVERITY_ORDER, severity_icon, severity_ko
 from app.db import get_db
@@ -77,7 +77,7 @@ def _change_out(change: ClinicalTrialChange) -> Dict[str, Any]:
         "severity": change.severity,
         "severity_ko": severity_ko(change.severity),
         "severity_icon": severity_icon(change.severity),
-        "detected_at": change.detected_at.isoformat() if change.detected_at else None,
+        "detected_at": iso_utc(change.detected_at),
         "detected_at_ko": datetime_ko(change.detected_at) if change.detected_at else "",
         "detected_relative_ko": relative_ko(change.detected_at) if change.detected_at else "",
         "is_read": change.is_read,
@@ -114,7 +114,7 @@ def _disclosure_out(d: Disclosure) -> Dict[str, Any]:
         "detected_at": d.rcept_dt.isoformat() if d.rcept_dt else None,
         "detected_at_ko": date_ko(d.rcept_dt),
         "detected_relative_ko": relative_ko(
-            datetime.combine(d.rcept_dt, datetime.min.time(), tzinfo=timezone.utc)
+            datetime.combine(d.rcept_dt, datetime.min.time(), tzinfo=KST)
         ) if d.rcept_dt else "",
         "is_read": d.is_read,
         "source_kind_ko": "🏢 기업 공시 (DART)",
@@ -151,8 +151,8 @@ def _news_out(n: News) -> Dict[str, Any]:
         "severity": n.severity,
         "severity_ko": severity_ko(n.severity),
         "severity_icon": severity_icon(n.severity),
-        "detected_at": n.published_at.isoformat() if n.published_at else None,
-        "detected_at_ko": date_ko(n.published_at.date()) if n.published_at else "",
+        "detected_at": iso_utc(n.published_at),
+        "detected_at_ko": date_ko(n.published_at) if n.published_at else "",
         "detected_relative_ko": relative_ko(n.published_at) if n.published_at else "",
         "is_read": n.is_read,
         # 공식 정보가 아님을 제목 옆에 분명히 적는다
@@ -180,7 +180,7 @@ def _snapshot_out(snap: Optional[ClinicalTrialSnapshot]) -> Optional[Dict[str, A
         return None
     return {
         "id": snap.id,
-        "captured_at": snap.captured_at.isoformat() if snap.captured_at else None,
+        "captured_at": iso_utc(snap.captured_at),
         "captured_at_ko": datetime_ko(snap.captured_at) if snap.captured_at else "",
         "captured_relative_ko": relative_ko(snap.captured_at) if snap.captured_at else "",
         "status": snap.overall_status,
@@ -375,7 +375,7 @@ def dashboard(days: int = Query(0, ge=0, le=365),
     today = _now()
     return {
         "generated_at": today.isoformat(),
-        "today_ko": f"{today.year}년 {today.month}월 {today.day}일",
+        "today_ko": today_ko(today),
         "window_days": days,
         "period_ko": period_ko,
         "total_updates": sum(counts.values()),
@@ -396,6 +396,7 @@ def dashboard(days: int = Query(0, ge=0, le=365),
         "trials_domestic": [_trial_out(db, t) for t in all_trials if t.region == "KR"],
         "trials_global": [_trial_out(db, t) for t in all_trials if t.region != "KR"],
         "last_collection": {
+            "at": iso_utc(last_run.started_at),
             "at_ko": datetime_ko(last_run.started_at) if last_run else "아직 없음",
             "relative_ko": relative_ko(last_run.started_at) if last_run else "",
             "ok": last_run.ok if last_run else None,

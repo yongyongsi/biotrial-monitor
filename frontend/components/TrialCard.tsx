@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Trial } from "@/lib/types";
+import { RelTime } from "@/lib/time";
 
 /** 관심 임상시험 요약 카드. 레이블과 값을 분리해 보여준다 (요구사항 33-3). */
 export function TrialCard({ trial }: { trial: Trial }) {
@@ -43,7 +44,7 @@ export function TrialCard({ trial }: { trial: Trial }) {
       {trial.latest_change && (
         <div className="card-meta">
           <span className="src">
-            {trial.latest_change.severity_icon} 최근 변화 · {trial.latest_change.detected_relative_ko}
+            {trial.latest_change.severity_icon} 최근 변화 · <RelTime iso={trial.latest_change.detected_at} fallback={trial.latest_change.detected_relative_ko} />
           </span>
           <span>{trial.latest_change.headline_ko}</span>
         </div>

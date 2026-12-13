@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 from typing import Optional, Tuple
+from zoneinfo import ZoneInfo
 
 # ---------------------------------------------------------------------------
 # 임상시험 상태 (ClinicalTrials.gov overallStatus)
@@ -174,12 +175,39 @@ def enrollment_ko(count: Optional[int], etype: Optional[str] = None) -> str:
     return text
 
 
+# 화면에 보이는 시각은 모두 한국시간이다.
+# 수집은 GitHub Actions(UTC) 에서 돌고, DB 에는 UTC 로 저장한다.
+# 변환 없이 찍으면 아침 9시 수집이 '전날 밤 12시' 로 보인다.
+KST = ZoneInfo("Asia/Seoul")
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """시간대 없는 값은 UTC 로 본다 (SQLite 는 시간대를 지워서 돌려준다)."""
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+
+def to_kst(dt: datetime) -> datetime:
+    return _as_utc(dt).astimezone(KST)
+
+
+def iso_utc(dt: Optional[datetime]) -> Optional[str]:
+    """브라우저가 바로 읽을 수 있는 시각. 시간대 표시를 반드시 붙인다."""
+    if dt is None:
+        return None
+    return _as_utc(dt).astimezone(timezone.utc).isoformat()
+
+
+def today_ko(now: Optional[datetime] = None) -> str:
+    d = to_kst(now or datetime.now(timezone.utc))
+    return f"{d.year}년 {d.month}월 {d.day}일"
+
+
 def date_ko(value) -> str:
     """date/'2027-01'/'2026-04-09' -> '2027년 1월' / '2026년 4월 9일'  (요구사항 33-7)"""
     if value is None or value == "":
         return "정보 없음"
     if isinstance(value, datetime):
-        value = value.date()
+        value = to_kst(value).date()
     if isinstance(value, date):
         return f"{value.year}년 {value.month}월 {value.day}일"
     s = str(value).strip()
@@ -200,6 +228,7 @@ def datetime_ko(dt: datetime) -> str:
     """2026-09-27T09:15:32Z -> '2026년 9월 27일 오전 9시 15분'"""
     if dt is None:
         return "정보 없음"
+    dt = to_kst(dt)
     ampm = "오전" if dt.hour < 12 else "오후"
     h = dt.hour % 12 or 12
     return f"{dt.year}년 {dt.month}월 {dt.day}일 {ampm} {h}시 {dt.minute:02d}분"

@@ -5,6 +5,7 @@ import { ChangeCard } from "@/components/ChangeCard";
 import { TrialCard } from "@/components/TrialCard";
 import { getDashboard, getMeta, markServerAvailable, runCollect } from "@/lib/api";
 import type { Dashboard, Severity } from "@/lib/types";
+import { relativeKo, todayKo, useNow } from "@/lib/time";
 
 /** 기간 선택. 기본은 '오늘' — 지금 무슨 일이 있었는지가 가장 중요하다. */
 const PERIODS = [
@@ -33,6 +34,7 @@ export default function HomePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<"KR" | "GLOBAL">("GLOBAL");
   const [days, setDays] = useState<number>(0);
+  const now = useNow();
   const [hasServer, setHasServer] = useState(false);  // 직접 수집할 수 있는 서버가 있는가
   // 요구사항 33-12: 첫 화면에 카드를 너무 많이 쌓지 않는다. 필요하면 눌러서 펼친다.
   const [showAllUpdates, setShowAllUpdates] = useState(false);
@@ -187,11 +189,11 @@ export default function HomePage() {
     <>
       <header className="app-header">
         <h1 className="app-title">오늘의 바이오 임상 정보</h1>
-        <div className="app-date">{data.today_ko}</div>
+        <div className="app-date">{todayKo(now)}</div>
         {data.last_collection && (
           <div className="app-freshness">
             <span aria-hidden="true">🕒</span>
-            <span>마지막 확인 {data.last_collection.relative_ko || data.last_collection.at_ko}</span>
+            <span>마지막 확인 {relativeKo(data.last_collection.at, now, data.last_collection.relative_ko || data.last_collection.at_ko)}</span>
             {!hasServer && <span>· 1시간마다 자동</span>}
           </div>
         )}

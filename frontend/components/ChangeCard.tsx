@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { UpdateItem } from "@/lib/types";
 import { SeverityBadge } from "./Severity";
+import { RelTime } from "@/lib/time";
 
 /**
  * 업데이트 1건 카드 (임상시험 변화 / 전자공시 공통).
@@ -17,7 +18,7 @@ export function ChangeCard({ change }: { change: UpdateItem }) {
           label={change.severity_ko}
           icon={change.severity_icon}
         />
-        <span className="card-time">{change.detected_relative_ko}</span>
+        <span className="card-time"><RelTime iso={change.detected_at} fallback={change.detected_relative_ko} /></span>
       </div>
 
       <p className="card-headline">{change.headline_ko}</p>

@@ -104,6 +104,7 @@ export interface Dashboard {
   trials_domestic: Trial[];
   trials_global: Trial[];
   last_collection: {
+    at?: string | null;
     at_ko: string;
     relative_ko: string;
     ok: boolean | null;
